@@ -30,7 +30,7 @@ void setup(){
 void loop(){
   while(Serial.available()){
     char c=Serial.read();
-    if(c=='\n'){if(!overflow)handle(cmd);cmd="";overflow=false;}
+    if(c=='\n'){if(!overflow)handle(cmd);else Serial.println("ERR:OVERFLOW");cmd="";overflow=false;}
     else if(!overflow){if(cmd.length()<64)cmd+=c;else{cmd="";overflow=true;}}
   }
   if(millis()-lastSample>=2000){lastSample=millis();danger=!danger;Serial.println(danger?"Suhu: 40.5":"Suhu: 29.5");}

@@ -30,14 +30,21 @@ $('cloud-name').oninput=()=>{try{localStorage.setItem('pbo-cloud-name',$('cloud-
 $('notes').oninput=()=>{if(current)try{localStorage.setItem('pbo-notes-v2:'+current.chapter,$('notes').value);}catch{}};
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 $('export-output').onclick=()=>downloadBlob(new Blob([$('output').textContent+'\n\n'+$('response').textContent],{type:'text/plain'}),'pbo-bab-'+(current?.chapter||'lab')+'-output.txt');
-$('project-export').onclick=async()=>{try{if(!window.JSZip)throw Error('ZIP library belum dimuat');const zip=new JSZip();for(const [name,code] of Object.entries(sources))zip.file(name,code);downloadBlob(await zip.generateAsync({type:'blob'}),'praktikum-bab-'+current.chapter+'.zip');}catch(e){$('state').textContent=e.message;}};
+async function exportProject(){
+  if(!current||loading)return;
+  const chapter=current.chapter;
+  try{if(!window.JSZip)throw Error('ZIP library belum dimuat');const zip=new JSZip();for(const [name,code] of Object.entries(sources))zip.file(name,code);downloadBlob(await zip.generateAsync({type:'blob'}),'praktikum-bab-'+chapter+'.zip');}catch(e){$('state').textContent=e.message;}
+}
+$('project-export').onclick=exportProject;
 $('project-import').onclick=()=>$('project-file').click();
-$('project-file').onchange=async()=>{const input=$('project-file'), file=input.files[0];if(!file)return;try{
+$('project-file').onchange=async()=>{const input=$('project-file'), file=input.files[0], target=current, targetSources=sources;if(!file)return;try{
+  if(!target||loading||busy)throw Error('Pilih bab yang siap terlebih dahulu.');
   if(!window.JSZip||file.size>1024*1024)throw Error('ZIP harus di bawah 1 MB.');
   const zip=await JSZip.loadAsync(file);const names=Object.values(zip.files).filter(x=>!x.dir).map(x=>x.name);
-  if(names.length!==current.files.length||names.some(n=>!current.files.includes(n)))throw Error('ZIP harus memiliki daftar file project bab saat ini; gunakan ZIP hasil export.');
+  if(names.length!==target.files.length||names.some(n=>!target.files.includes(n)))throw Error('ZIP harus memiliki daftar file project bab saat ini; gunakan ZIP hasil export.');
   const next={};let total=0;
   for(const name of names){const entry=zip.file(name);const originalName=entry.unsafeOriginalName??name;if(originalName!==name)throw Error('Path ZIP tidak aman.');const data=await entry.async('string');total+=data.length;if(total>512*1024)throw Error('Source terlalu besar.');next[name]=data;}
+  if(current!==target||sources!==targetSources||loading||busy)throw Error('Bab atau draft berubah; ulangi impor ZIP.');
   if(!confirm('Ganti draft saat ini dengan isi ZIP?'))return;sources=next;persist();showFile(activeFile);$('state').textContent='Project diimpor';
 }catch(e){$('state').textContent=e.message;}finally{input.value='';}};
 $('save-snapshot').onclick=()=>{try{localStorage.setItem(key(current.chapter)+':snapshot',JSON.stringify({at:new Date().toISOString(),files:sources}));$('state').textContent='Snapshot tersimpan';}catch(e){$('state').textContent='Snapshot gagal: '+e.message;}};
@@ -63,7 +70,7 @@ function controls(){
   $('project-import').disabled=!current||loading||busy;
   $('save-snapshot').disabled=!current||loading;
   $('restore-snapshot').disabled=!current||loading||busy;
-  $('run').disabled=current?.chapter>=13||(!connected&&!canBrowser()&&!canWebLab()&&!canSerial())||busy||loading||!current;
+  $('run').disabled=busy||loading||!current||(current.chapter<13&&!connected&&!canBrowser()&&!canWebLab()&&!canSerial());
   $('stdin-label').hidden=!current||current.chapter>7||(!connected&&canBrowser());
   $('run').title=current?.chapter>=13?'Ekspor ZIP dan ikuti README praktikum':canSerial()?'Buka simulator serial (bukan WinForms asli)':connected?'Jalankan project .NET asli dengan Docker':canBrowser()?'Jalankan C# melalui WebAssembly':canWebLab()?'Buka praktikum browser (bukan kompilasi ASP.NET)':'Runner tidak tersedia';
   $('stop').disabled=!webLab&&((!connected&&!browserWorker)||!busy);
@@ -101,7 +108,7 @@ async function load(chapter){
     $('cloud-command').textContent='bash scripts/run-cloud-lab.sh '+chapter;
     $('cloud-preview').hidden=chapter<8;updateCloudLink();
     try{$('notes').value=localStorage.getItem('pbo-notes-v2:'+chapter)||'';}catch{$('notes').value='';}
-    $('state').textContent=canSerial()?'Siap • simulator serial; project asli hanya Windows':connected?(privateCloud?'Siap • Codespaces privat':'Siap • Docker lokal'):canBrowser()?'Siap • Compiler browser (WASM)':canWebLab()?'Siap • Lab web interaktif (SQLite WASM)':'Runner belum tersedia';
+    $('state').textContent=chapter>=13?'Siap • unduh ZIP; jalankan trainer .NET 8 atau GUI Windows sesuai README':canSerial()?'Siap • simulator serial; project asli hanya Windows':connected?(privateCloud?'Siap • Codespaces privat':'Siap • Docker lokal'):canBrowser()?'Siap • Compiler browser (WASM)':canWebLab()?'Siap • Lab web interaktif (SQLite WASM)':'Runner belum tersedia';
   }catch(e){current=null;activeFile='';$('files').replaceChildren();$('editor').value='';window.PBOEditor?.show('','',chapter);$('output').textContent=e.message;}
   finally{loading=false;controls();}
 }
@@ -159,7 +166,7 @@ function runBrowser(){
   }catch(e){endBrowser('Compiler tidak tersedia',e.message);}
 }
 $('run').onclick=async()=>{
-  if(current?.chapter>=13)return;
+  if(current?.chapter>=13){await exportProject();return;}
   if(canSerial()){if(webLab){$('web-lab').scrollIntoView({block:'nearest'});return;}closeWebLab();webLab=window.PBOSerialLab.open($('web-lab'),()=>recordPractice('Simulator serial sintetis'));$('state').textContent='Simulator serial aktif (bukan WinForms asli)';$('output').textContent='Data virtual 9600 baud. Jalankan project WinForms pada Windows untuk COM fisik.';controls();return;}
   if(!connected&&canBrowser()){runBrowser();return;}
   if(!connected&&canWebLab()){

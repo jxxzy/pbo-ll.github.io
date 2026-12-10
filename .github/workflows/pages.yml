@@ -191,7 +191,8 @@ jobs:
             'feature/final-main-cleanup' \
             'feature/bab12-vscode-import' \
             'feature/academy-shared-workspace' \
-            'feature/unified-academy-core'; do
+            'feature/unified-academy-core' \
+            'feature/bab-13-14-ml-esp32'; do
             remote="refs/remotes/origin/$branch"
             if ! git show-ref --verify --quiet "$remote"; then
               echo "Already absent: $branch"

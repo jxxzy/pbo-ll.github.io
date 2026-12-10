@@ -139,6 +139,27 @@ try{
  console.log('PASS workspace application theme overrides OS preference and persists');
  }
 
+ // Bab 13–14 are real source projects, not browser ML.NET or WinForms runtimes.
+ {
+ const projects=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+   for(const n of [13,14]){
+     await projects.goto(host+'/playground/?bab='+n);
+     await projects.locator('#run:enabled').waitFor();
+     assert.equal(await projects.locator('#chapter').inputValue(),String(n));
+     assert.match(await projects.locator('#state').textContent(),/unduh ZIP/);
+     assert.match(await projects.locator('#run').textContent(),/Unduh project/);
+     const [zip]=await Promise.all([projects.waitForEvent('download'),projects.click('#run')]);
+     assert.equal(zip.suggestedFilename(),'praktikum-bab-'+n+'.zip');
+     const encoded=(await readFile(await zip.path())).toString('base64');
+     const names=await projects.evaluate(async encoded=>Object.values((await JSZip.loadAsync(encoded,{base64:true})).files).filter(f=>!f.dir).map(f=>f.name),encoded);
+     assert.ok(names.includes('Program.cs')&&names.includes('README.md'));
+     for(const name of n===13?['temperature_data.csv','MonitorLatih.csproj','Gui/GudangMonitorApp.csproj']:['GudangMonitorApp.csproj','esp32/esp32.ino'])assert.ok(names.includes(name),name+' missing');
+   }
+ }finally{await projects.close()}
+ console.log('PASS Bab 13–14 editor, native-only mode and full ZIP export');
+ }
+
  // Shared Academy workspace: actual user interactions, persistence and mobile layout.
  {
  const shared=await browser.newPage({viewport:{width:390,height:844}});
