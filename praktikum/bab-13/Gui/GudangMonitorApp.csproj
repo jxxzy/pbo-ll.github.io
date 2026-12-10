@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><TargetFramework>net8.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms><EnableWindowsTargeting>true</EnableWindowsTargeting><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup><PackageReference Include="Microsoft.ML" Version="4.0.1" /><PackageReference Include="System.IO.Ports" Version="8.0.0" /><Compile Include="../TemperatureData.cs" Link="TemperatureData.cs" /><None Update="TemperatureModel.zip" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+</Project>
