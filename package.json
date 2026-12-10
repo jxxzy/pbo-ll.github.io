@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs && node scripts/inject-academy-core.mjs",
+    "build": "node scripts/build.mjs && node scripts/inject-academy-core.mjs && node --test tests/academy-shared.test.mjs",
     "playground": "npm run build && npm run assets && node scripts/playground-server.mjs",
     "assets": "node scripts/bundle-vendors.mjs",
     "test": "node --test tests/site.test.mjs"

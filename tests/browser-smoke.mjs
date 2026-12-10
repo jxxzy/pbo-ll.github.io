@@ -110,5 +110,68 @@ try{
   assert.match(await mock.locator('#live-value').textContent(),/BAHAYA/);assert.match(await mock.locator('#live-stats').textContent(),/1 data ditolak/);
   await mock.click('#live-disconnect');await mock.waitForFunction(()=>document.querySelector('#live-status').textContent==='Terputus');await mock.close();
   console.log('PASS advanced live lab demo, ML, CSV and mocked Web Serial (no physical hardware)');
+
+ // Workspace theme must follow the application even when OS preference differs.
+ {
+ const themed=await browser.newPage({viewport:{width:1280,height:900},colorScheme:'dark'});
+ try{
+   await themed.goto(host);
+   const theme=themed.locator('#theme-toggle');
+   const launcher=themed.locator('.academy-unified-tools > button');
+   const dialog=themed.locator('.academy-unified-tools dialog');
+   const mode=()=>themed.locator('html').getAttribute('data-theme');
+   const scheme=()=>dialog.evaluate(node=>getComputedStyle(node).colorScheme);
+   await theme.waitFor();
+   if(await mode()!=='light')await theme.click();
+   assert.equal(await mode(),'light');
+   await launcher.click();await dialog.waitFor();
+   assert.equal(await scheme(),'light','Workspace must respect application light theme');
+   await themed.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+   await themed.emulateMedia({colorScheme:'light'});
+   await theme.click();
+   assert.equal(await mode(),'dark');
+   await launcher.click();await dialog.waitFor();
+   assert.equal(await scheme(),'dark','Workspace must respect application dark theme');
+   await themed.reload();await launcher.click();await dialog.waitFor();
+   assert.equal(await mode(),'dark');assert.equal(await scheme(),'dark');
+   await themed.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+ }finally{await themed.close()}
+ console.log('PASS workspace application theme overrides OS preference and persists');
+ }
+
+ // Shared Academy workspace: actual user interactions, persistence and mobile layout.
+ {
+ const shared=await browser.newPage({viewport:{width:390,height:844}});
+ await shared.goto(host);const launcher=shared.locator('.academy-unified-tools > button');
+ await launcher.click();const dialog=shared.locator('.academy-unified-tools dialog');
+ await dialog.getByLabel('Catatan',{exact:true}).fill('Catatan CI Academy');
+ await shared.reload();await launcher.click();
+ assert.equal(await dialog.getByLabel('Catatan',{exact:true}).inputValue(),'Catatan CI Academy');
+ await dialog.getByRole('button',{name:'Checklist',exact:true}).click();
+ await dialog.getByLabel('Target',{exact:true}).fill('Latihan CI');
+ await dialog.getByRole('button',{name:'Tambah target',exact:true}).click();
+ await dialog.getByLabel('Latihan CI',{exact:true}).check();
+ assert.match(await dialog.textContent(),/1 \/ 1 selesai/);
+ await dialog.getByRole('button',{name:'Flashcard',exact:true}).click();
+ await dialog.getByLabel('Pertanyaan',{exact:true}).fill('2+2?');
+ await dialog.getByLabel('Jawaban',{exact:true}).fill('4');
+ await dialog.getByRole('button',{name:'Tambah kartu',exact:true}).click();
+ await dialog.getByRole('button',{name:'Lihat jawaban',exact:true}).click();
+ assert.equal(await dialog.locator('.academy-flashcard').textContent(),'4');
+ await dialog.getByRole('button',{name:'Fokus',exact:true}).click();
+ await dialog.getByLabel('Menit (1–120)',{exact:true}).fill('1');
+ await dialog.getByRole('button',{name:'Mulai fokus',exact:true}).click();
+ await dialog.getByRole('button',{name:'Jeda',exact:true}).click();
+ await dialog.getByRole('button',{name:'Lanjutkan',exact:true}).click();
+ await dialog.getByRole('button',{name:'Reset timer',exact:true}).click();
+ await dialog.getByRole('button',{name:'Backup',exact:true}).click();
+ const download=shared.waitForEvent('download');await dialog.getByRole('button',{name:'Ekspor JSON',exact:true}).click();
+ assert.equal((await download).suggestedFilename(),'academy-workspace.json');
+ await dialog.getByLabel('Impor backup JSON',{exact:true}).setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+ await dialog.getByRole('status').getByText('Backup tidak valid; data lama tidak berubah').waitFor();
+ assert.equal(await shared.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
+ await shared.keyboard.press('Escape');assert.equal(await dialog.isVisible(),false);
+ await shared.close();console.log('PASS shared Academy workspace interactions and persistence');
+ }
   assert.equal(failures.length,0,failures.join('\n'));
 }finally{await browser?.close();server.kill();}
