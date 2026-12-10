@@ -111,6 +111,34 @@ try{
   await mock.click('#live-disconnect');await mock.waitForFunction(()=>document.querySelector('#live-status').textContent==='Terputus');await mock.close();
   console.log('PASS advanced live lab demo, ML, CSV and mocked Web Serial (no physical hardware)');
 
+ // Workspace theme must follow the application even when OS preference differs.
+ {
+ const themed=await browser.newPage({viewport:{width:1280,height:900},colorScheme:'dark'});
+ try{
+   await themed.goto(host);
+   const theme=themed.locator('#theme-toggle');
+   const launcher=themed.locator('.academy-unified-tools > button');
+   const dialog=themed.locator('.academy-unified-tools dialog');
+   const mode=()=>themed.locator('html').getAttribute('data-theme');
+   const scheme=()=>dialog.evaluate(node=>getComputedStyle(node).colorScheme);
+   await theme.waitFor();
+   if(await mode()!=='light')await theme.click();
+   assert.equal(await mode(),'light');
+   await launcher.click();await dialog.waitFor();
+   assert.equal(await scheme(),'light','Workspace must respect application light theme');
+   await themed.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+   await themed.emulateMedia({colorScheme:'light'});
+   await theme.click();
+   assert.equal(await mode(),'dark');
+   await launcher.click();await dialog.waitFor();
+   assert.equal(await scheme(),'dark','Workspace must respect application dark theme');
+   await themed.reload();await launcher.click();await dialog.waitFor();
+   assert.equal(await mode(),'dark');assert.equal(await scheme(),'dark');
+   await themed.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+ }finally{await themed.close()}
+ console.log('PASS workspace application theme overrides OS preference and persists');
+ }
+
  // Shared Academy workspace: actual user interactions, persistence and mobile layout.
  {
  const shared=await browser.newPage({viewport:{width:390,height:844}});
