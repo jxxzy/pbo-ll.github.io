@@ -79,6 +79,8 @@ function controls(){
   $('send').disabled=!(current?.chapter===11&&(webLab||(job?.ready&&job?.running)));
   $('run').textContent=current?.chapter>=13?'▶ Buka Lab Virtual':canSerial()?'▶ Buka Simulator Serial':!connected&&current?.chapter>=8?'▶ Buka Lab Web':'▶ Run';
   $('web-notice').hidden=!current||current.chapter<8||current.chapter>11||connected;
+  $('virtual-notice').hidden=!current||current.chapter<13;
+  if(current?.chapter>=13)$('virtual-link').href='virtual-esp32.html?bab='+current.chapter;
 }
 function persist(){try{localStorage.setItem(key(current.chapter),JSON.stringify(sources));}catch(e){$('state').textContent='Penyimpanan browser tidak tersedia';}}
 function showFile(file){

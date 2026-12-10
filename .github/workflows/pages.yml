@@ -165,9 +165,35 @@ jobs:
       - uses: actions/deploy-pages@v5
         id: deployment
 
-  cleanup-merged-branches:
+  production-smoke:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install browser test dependency
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1
+          if command -v google-chrome >/dev/null; then
+            echo "PBO_CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install chromium
+          fi
+      - name: Verify public Pages URL and actual virtual lab interactions
+        run: node tests/production-virtual-smoke.mjs
+
+  cleanup-merged-branches:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [production-smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

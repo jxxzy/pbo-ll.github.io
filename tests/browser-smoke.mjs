@@ -166,6 +166,7 @@ try{
  {
  const virtual=await browser.newPage({viewport:{width:390,height:844}});
  try{
+   await virtual.route('**/praktikum/bab-13/temperature_data.csv',route=>route.abort());
    await virtual.goto(host+'/playground/virtual-esp32.html?bab=14');
    await virtual.locator('#v-train:enabled').waitFor();
    await virtual.click('#v-train');
@@ -191,6 +192,7 @@ try{
    const evidence=await readFile(await csv.path(),'utf8');
    assert.match(evidence,/virtual_browser/);assert.match(evidence,/44,Danger/);assert.match(evidence,/26,Normal/);
    await virtual.click('#v-disconnect');assert.equal(await virtual.locator('#v-fan').textContent(),'0 / 255');
+   await virtual.reload();await virtual.click('#v-start');assert.match(await virtual.locator('#v-report').textContent(),/200 sampel/);assert.match(await virtual.locator('#v-status').textContent(),/Terhubung ke COM virtual/);
    assert.equal(await virtual.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
  }finally{await virtual.close()}
  console.log('PASS virtual Bab 13–14 training, classification, automatic/manual actuator, invalid PWM and CSV');

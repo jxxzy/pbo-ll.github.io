@@ -30,7 +30,7 @@
  }
  function log(msg){if(logs.length>=2000)logs.shift();logs.push(new Date().toISOString()+' [virtual_browser] '+msg);q('v-log').textContent=logs.slice(-100).join('\n');q('v-log').scrollTop=q('v-log').scrollHeight;controls();}
  function controls(){
-   q('v-train').disabled=!dataset||connected;q('v-connect').disabled=!model||connected;q('v-disconnect').disabled=!connected;
+   q('v-start').disabled=!dataset||connected;q('v-train').disabled=!dataset||connected;q('v-connect').disabled=!model||connected;q('v-disconnect').disabled=!connected;
    for(const id of ['v-send','v-cycle','v-auto'])q(id).disabled=!connected;
    for(const id of ['v-on','v-off','v-buzzer','v-apply','v-command-send','v-pwm','v-command'])q(id).disabled=!connected||auto;
    q('v-auto').checked=auto;q('v-cycle').textContent=timer?'Hentikan demo otomatis':'Mulai demo otomatis';
@@ -63,7 +63,8 @@
  function stopCycle(){if(timer)clearInterval(timer);timer=null;}
  function disconnect(){stopCycle();if(connected)command('FAN_OFF');connected=auto=false;pwm=0;alarm=false;q('v-status').textContent='Terputus';controls();}
  function download(text,name,type){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
- q('v-train').onclick=train;q('v-connect').onclick=()=>{if(!model||connected)return;connected=true;q('v-status').textContent='Terhubung ke COM virtual 9600 baud';log('CONNECT virtual COM 9600');};
+ function connect(){if(!model||connected)return;connected=true;q('v-status').textContent='Terhubung ke COM virtual 9600 baud';log('CONNECT virtual COM 9600');}
+ q('v-train').onclick=train;q('v-connect').onclick=connect;q('v-start').onclick=()=>{if(!dataset||connected)return;if(!model)train();connect();};
  q('v-disconnect').onclick=disconnect;q('v-send').onclick=sample;
  q('v-auto').onchange=()=>{if(!connected)return;auto=q('v-auto').checked;command('FAN_OFF');controls();};
  q('v-cycle').onclick=()=>{if(!connected)return;if(timer)stopCycle();else{let i=0;const samples=[26,32.5,36,40.5,44,29.5];const tick=()=>{q('v-temp').value=String(samples[i++%samples.length]);sample();};tick();timer=setInterval(tick,2000);}controls();};
@@ -74,5 +75,15 @@
  q('v-clear').onclick=()=>{if((rows.length||logs.length)&&!confirm('Reset eksperimen? Ekspor hasil terlebih dahulu.'))return;disconnect();rows=[];logs=[];history=[];q('v-log').textContent='';q('v-label').textContent='Belum ada prediksi';q('v-probability').textContent='';q('v-chart').setAttribute('points','');q('v-range').textContent='';controls();};
  window.addEventListener('pagehide',disconnect);
  controls();
- fetch('../praktikum/bab-13/temperature_data.csv').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.text()}).then(s=>{dataset=parseCsv(s);q('v-report').textContent='Dataset asli 200 sampel siap. Klik Latih model browser.';controls()}).catch(e=>{q('v-report').textContent='Dataset gagal dimuat: '+e.message;});
+ async function loadDataset(){
+   q('v-retry').hidden=true;q('v-report').textContent='Memuat dataset asli…';
+   try{
+     const embedded=q('v-dataset')?.textContent?.trim();
+     if(embedded){dataset=parseCsv(embedded);}
+     else{const response=await fetch('../praktikum/bab-13/temperature_data.csv',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);dataset=parseCsv(await response.text());}
+     q('v-report').textContent='Dataset asli 200 sampel siap. Klik Mulai praktikum virtual atau Latih model browser.';
+   }catch(e){dataset=null;q('v-report').textContent='Dataset gagal dimuat: '+e.message+'. Coba muat ulang dataset.';q('v-retry').hidden=false;}
+   controls();
+ }
+ q('v-retry').onclick=loadDataset;void loadDataset();
 })();

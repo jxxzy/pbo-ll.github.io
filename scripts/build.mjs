@@ -296,6 +296,16 @@ console.log(`Built dashboard and ${lessons.filter((lesson) => !lesson.unavailabl
 
  // Interactive lab: reuse the copied, filtered original project files.
 await cp(path.join(root, 'playground'), path.join(output, 'playground'), { recursive: true });
+// Embed the exact original CSV in the lab page: training must not depend on a second HTTP request.
+const virtualPage=path.join(output,'playground','virtual-esp32.html');
+const virtualCsv=(await readFile(path.join(root,'praktikum','bab-13','temperature_data.csv'),'utf8')).trim();
+if(!/^Temperature,Label\r?\n/.test(virtualCsv)||virtualCsv.includes('<')||virtualCsv.split(/\r?\n/).length!==201)throw Error('Invalid original virtual lab dataset');
+const virtualHtml=await readFile(virtualPage,'utf8');
+const datasetSlot='<script type="text/plain" id="v-dataset"></script>';
+if(virtualHtml.split(datasetSlot).length!==2)throw Error('Missing virtual dataset slot');
+await writeFile(virtualPage,virtualHtml.replace(datasetSlot,()=>'<script type="text/plain" id="v-dataset">'+virtualCsv+'</script>'),'utf8');
+// Version marker allows a post-deploy check to distinguish current from stale CDN content.
+await writeFile(path.join(output,'release.json'),JSON.stringify({sha:process.env.GITHUB_SHA||'local'}),'utf8');
 const labs = [];
 for (const lesson of lessons.filter(item => !item.unavailable)) {
   const id = String(lesson.chapter).padStart(2, '0');
