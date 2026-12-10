@@ -10,12 +10,11 @@ var split = context.Data.TrainTestSplit(data, testFraction:0.2, seed:42);
 var pipeline = context.Transforms.Conversion.MapValueToKey("Label")
     .Append(context.Transforms.Concatenate("Features", "Temperature"))
     .Append(context.Transforms.NormalizeMeanVariance("Features"))
-    .Append(context.MulticlassClassification.Trainers.SdcaMaximumEntropy())
-    .Append(context.Transforms.Conversion.MapKeyToValue("PredictedLabel"));
+    .Append(context.MulticlassClassification.Trainers.SdcaMaximumEntropy());
 var evaluated = pipeline.Fit(split.TrainSet);
 var metrics = context.MulticlassClassification.Evaluate(evaluated.Transform(split.TestSet));
 Console.WriteLine($"Dataset: {rows.Length}; holdout micro={metrics.MicroAccuracy:P2}; macro={metrics.MacroAccuracy:P2}");
-var final = pipeline.Fit(data);
+var final = pipeline.Append(context.Transforms.Conversion.MapKeyToValue("PredictedLabel")).Fit(data);
 context.Model.Save(final, data.Schema, output);
 var loaded = context.Model.Load(output, out _);
 using var engine = context.Model.CreatePredictionEngine<TemperatureData,TemperaturePrediction>(loaded);
