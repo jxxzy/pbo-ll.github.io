@@ -1,0 +1,133 @@
+{
+  "introduction": "Bab 13 melanjutkan GudangMonitorApp Bab 12 dengan ML.NET. Dataset berlabel digunakan untuk melatih SDCA Maximum Entropy, menyimpan model ZIP dan memprediksi kelas Normal atau Danger secara real-time.",
+  "objectives": [
+    "Memahami format dataset suhu berlabel.",
+    "Melatih model melalui MLContext dan menyimpan model ZIP.",
+    "Memuat model dan melakukan prediksi suhu dari serial atau simulasi."
+  ],
+  "sections": [
+    {
+      "title": "Dataset dan label",
+      "body": "Dataset temperature_data.csv asli memiliki 200 baris: 103 Normal (25,01–34,72 °C) dan 97 Danger (35,01–44,99 °C). Danger adalah padanan Bahaya pada langkah praktikum.",
+      "bullets": [
+        "Satu fitur float Temperature, satu label string.",
+        "Batas label dataset bukan batas aman industri atau ambang Bab 12.",
+        "Alokasi 300 menit: 30 pre-test, 240 praktik, 30 post-test. Bobot 10/40/20/30%."
+      ]
+    },
+    {
+      "title": "ML.NET dan pipeline SDCA",
+      "body": "MLContext membaca CSV, mengubah label menjadi key, menggabungkan fitur dan melatih SDCA Maximum Entropy. Implementasi tambahan menormalisasi fitur dan mengevaluasi holdout.",
+      "bullets": [
+        "Install Microsoft.ML dari NuGet.",
+        "Gunakan .NET 8 mengikuti project Bab 12; modul menyebut SDK 6/7.",
+        "Metrik holdout dihasilkan oleh trainer, bukan angka perkiraan."
+      ]
+    },
+    {
+      "title": "Simpan model dan prediksi GUI",
+      "body": "Model ZIP dibaca melalui Model.Load; PredictionEngine memprediksi suhu satu per satu.",
+      "bullets": [
+        "Gunakan Windows untuk GUI asli; trainer dapat berjalan di .NET lintas platform.",
+        "COM 9600, format Suhu: angka, gunakan data valid atau simulasi berlabel.",
+        "Uji sampel Normal dan Danger; catat prediksi aktual, bukan asumsi."
+      ]
+    }
+  ],
+  "practice": {
+    "title": "Praktikum: klasifikasi suhu dengan ML.NET",
+    "steps": [
+      "Unduh semua file praktikum dengan struktur folder tetap.",
+      "Jalankan dotnet run --project MonitorLatih.csproj -- temperature_data.csv Gui/TemperatureModel.zip.",
+      "Periksa metrik holdout dan hasil prediksi smoke test.",
+      "Jalankan dotnet run --project Gui/GudangMonitorApp.csproj di Windows.",
+      "Muat ZIP, uji serial ESP32 Bab 12 atau input simulasi, aktifkan logging CSV.",
+      "Simpan screenshot dan metrik aktual, jelaskan keterbatasan dataset."
+    ],
+    "deliverable": "Source trainer dan GUI, dataset asli, model ZIP yang dihasilkan saat training, CSV prediksi dan laporan aktual.",
+    "solutions": [
+      {
+        "title": "Pipeline ML.NET",
+        "explanation": "Contoh inti sesuai modul.",
+        "codeTitle": "Program.cs",
+        "code": [
+          "var context = new MLContext();",
+          "var data = context.Data.LoadFromTextFile<TemperatureData>(\"temperature_data.csv\", hasHeader:true, separatorChar:',');",
+          "var pipeline = context.Transforms.Conversion.MapValueToKey(\"Label\")",
+          "    .Append(context.Transforms.Concatenate(\"Features\", \"Temperature\"))",
+          "    .Append(context.MulticlassClassification.Trainers.SdcaMaximumEntropy())",
+          "    .Append(context.Transforms.Conversion.MapKeyToValue(\"PredictedLabel\"));",
+          "var model = pipeline.Fit(data);",
+          "context.Model.Save(model, data.Schema, \"TemperatureModel.zip\");"
+        ]
+      },
+      {
+        "title": "Prediksi GUI",
+        "explanation": "Muat model sekali, prediksi di UI thread.",
+        "codeTitle": "C#",
+        "code": [
+          "var model = context.Model.Load(\"TemperatureModel.zip\", out _);",
+          "var engine = context.Model.CreatePredictionEngine<TemperatureData, TemperaturePrediction>(model);",
+          "var hasil = engine.Predict(new TemperatureData { Temperature = 38.5f });",
+          "lblKlasifikasi.Text = hasil.Prediction;"
+        ]
+      }
+    ]
+  },
+  "assessments": {
+    "pretest": {
+      "multipleChoice": [
+        {
+          "question": "File model ML.NET yang dapat disimpan memiliki ekstensi...",
+          "answer": "C — .zip",
+          "explanation": "Model disimpan melalui MLContext.Model.Save ke file ZIP."
+        },
+        {
+          "question": "Untuk memuat model ML.NET, digunakan class...",
+          "answer": "B — MLContext",
+          "explanation": "MLContext menyediakan API Model.Load."
+        }
+      ],
+      "essay": [
+        {
+          "question": "Mengapa suhu perlu diklasifikasikan, bukan hanya dibandingkan dengan threshold?",
+          "answer": "Klasifikasi mempelajari pola label dari contoh data dan dapat dikembangkan dengan fitur tambahan. Untuk dataset satu fitur dengan batas jelas, threshold juga dapat efektif dan lebih mudah diaudit. ML tidak otomatis lebih akurat."
+        },
+        {
+          "question": "Apa keuntungan ML.NET dibandingkan memanggil model Python?",
+          "answer": "Pelatihan dan prediksi berada dalam ekosistem C#/.NET; tidak perlu proses Python atau IPC tambahan. Model ZIP dapat dimuat langsung di GUI."
+        }
+      ]
+    },
+    "posttest": {
+      "multipleChoice": [
+        {
+          "question": "Fungsi PredictEngine digunakan untuk...",
+          "answer": "D — Memprediksi data satu per satu",
+          "explanation": "PredictionEngine menghasilkan prediksi untuk satu objek input."
+        }
+      ],
+      "essay": [
+        {
+          "question": "Apa saja tantangan dalam integrasi ML.NET ke dalam GUI?",
+          "answer": "Kompatibilitas paket dan skema model, path ZIP, input serial invalid, latensi prediksi serta pembaruan kontrol di UI thread. Pisahkan training, prediksi dan tampilan; tangani error."
+        },
+        {
+          "question": "Jelaskan bagaimana klasifikasi suhu bekerja dengan algoritma SDCA!",
+          "answer": "SDCA Maximum Entropy mengoptimalkan model linear multikelas dengan pembaruan koordinat dual. Fitur suhu dinormalisasi, label diubah ke key, skor tiap kelas dihitung, lalu kelas dengan skor tertinggi dipilih dan key diubah kembali menjadi teks."
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Fungsi PredictEngine digunakan untuk...",
+    "options": [
+      "Membuat dataset",
+      "Mengolah suhu dari sensor",
+      "Memuat file CSV",
+      "Memprediksi data satu per satu"
+    ],
+    "answer": 3,
+    "explanation": "PredictionEngine memprediksi satu input suhu pada satu waktu."
+  }
+}
