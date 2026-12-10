@@ -53,9 +53,9 @@ def main():
             call("run",{"chapter":1,"files":{"../bad.cs":"bad"}},expect=400)
             for lab in manifest:
                 n=lab["chapter"]
-                if n == 12:
-                    call("run",{"chapter":12,"files":{}},expect=400)
-                    print("PASS Windows-only Bab 12 rejected by Linux runner",flush=True)
+                if n >= 12:
+                    call("run",{"chapter":n,"files":{}},expect=400)
+                    print(f"PASS unsupported Bab {n} rejected by Linux runner",flush=True)
                     continue
                 dir=Path(f"dist/praktikum/bab-{n:02}")
                 files={name:(dir/name).read_text(encoding="utf-8") for name in lab["files"]}
