@@ -1,0 +1,131 @@
+{
+  "introduction": "Bab 14 menghubungkan hasil prediksi ML.NET ke aktuator ESP32 melalui serial dua arah. Mode otomatis mengikuti label Danger/Normal, mode manual memakai tombol dan TrackBar PWM.",
+  "objectives": [
+    "Mengirim perintah serial dari GUI ke ESP32.",
+    "Mengendalikan fan dan alarm otomatis berdasarkan prediksi.",
+    "Menerapkan override manual dan PWM 0–255."
+  ],
+  "sections": [
+    {
+      "title": "Serial dua arah",
+      "body": "PC menerima suhu dan mengirim perintah FAN_ON, FAN_OFF, ALARM atau PWM:xxx.",
+      "bullets": [
+        "Baud 9600 mengikuti Bab 12.",
+        "Newline sebagai pembatas pesan; firmware contoh membalas ACK/ERR.",
+        "Alokasi 300 menit; bobot pre-test 10%, praktikum 40%, post-test 20%, laporan 30%."
+      ]
+    },
+    {
+      "title": "Mode otomatis",
+      "body": "Danger memicu ALARM; Normal memicu FAN_OFF. Firmware tambahan menyalakan fan dan buzzer saat ALARM dan mematikan keduanya saat FAN_OFF.",
+      "bullets": [
+        "Gunakan TemperatureModel.zip hasil Bab 13.",
+        "Jangan memakai threshold contoh sebagai pengganti model.",
+        "Sistem latihan bukan kontrol keselamatan gudang."
+      ]
+    },
+    {
+      "title": "Mode manual dan PWM",
+      "body": "Tombol ON/OFF serta TrackBar 0–255 mengirim perintah saat otomatis tidak aktif.",
+      "bullets": [
+        "PWM:200 setara sekitar 78,4% duty cycle; RPM bergantung aktuator.",
+        "Gunakan driver MOSFET yang sesuai, catu eksternal dan ground bersama; jangan pasang motor langsung ke GPIO.",
+        "Sketch menargetkan Arduino-ESP32 core 3.x dan pin contoh GPIO25/26; sesuaikan board."
+      ]
+    }
+  ],
+  "practice": {
+    "title": "Praktikum: kendali fan/alarm otomatis dan manual",
+    "steps": [
+      "Latih model Bab 13 dan salin ZIP ke Bab 14.",
+      "Upload sketch esp32/esp32.ino pada board yang sesuai; gunakan driver aktuator aman.",
+      "Jalankan dotnet run --project GudangMonitorApp.csproj di Windows.",
+      "Connect COM 9600 atau gunakan simulasi untuk log perintah tanpa hardware.",
+      "Aktifkan otomatis dan amati hasil prediksi serta TX ALARM/FAN_OFF.",
+      "Nonaktifkan otomatis, uji tombol dan PWM 0,128,200,255; periksa ACK dan output fisik.",
+      "Catat hasil aktual, error, dan keterbatasan."
+    ],
+    "deliverable": "GUI C#, sketch ESP32, log serial, model hasil Bab 13, dan laporan uji aktual.",
+    "solutions": [
+      {
+        "title": "Mode otomatis dan manual",
+        "explanation": "Pisahkan kedua mode untuk mencegah konflik.",
+        "codeTitle": "C#",
+        "code": [
+          "if (chkOtomatis.Checked)",
+          "    serial.WriteLine(hasil.Prediction == \"Danger\" ? \"ALARM\" : \"FAN_OFF\");",
+          "// Pada event TrackBar, jika mode manual:",
+          "if (!chkOtomatis.Checked)",
+          "    serial.WriteLine($\"PWM:{trackPWM.Value}\");"
+        ]
+      },
+      {
+        "title": "Penerimaan PWM",
+        "explanation": "Validasi nilai sebelum mengatur duty cycle. Firmware lengkap menyediakan ACK/ERR.",
+        "codeTitle": "ESP32 core 3.x",
+        "code": [
+          "// setup: ledcAttach(fanPin, 25000, 8);",
+          "// setelah parsing dan validasi PWM 0–255:",
+          "ledcWrite(fanPin, val);",
+          "Serial.println(\"ACK:PWM:\" + String(val));"
+        ]
+      }
+    ]
+  },
+  "assessments": {
+    "pretest": {
+      "multipleChoice": [
+        {
+          "question": "Perintah \"PWM:200\" dari PC ke ESP32 berarti...",
+          "answer": "B — Mengatur kecepatan fan 78%",
+          "explanation": "200/255 × 100% = sekitar 78,4% duty cycle; bukan jaminan RPM 78%."
+        },
+        {
+          "question": "Pada mode otomatis, fan menyala jika...",
+          "answer": "C — Prediksi adalah “Danger”",
+          "explanation": "Modul memicu tindakan ketika label prediksi Danger."
+        }
+      ],
+      "essay": [
+        {
+          "question": "Jelaskan perbedaan pendekatan otomatis berbasis ML dengan manual PWM.",
+          "answer": "Otomatis memakai hasil prediksi untuk memilih perintah aktuator; manual memberi pengguna kendali ON/OFF atau duty cycle PWM 0–255. Mode dipisahkan agar prediksi tidak menimpa pilihan manual."
+        },
+        {
+          "question": "Mengapa penting memberi override manual dalam sistem berbasis otomatisasi?",
+          "answer": "Pengguna dapat mengambil alih ketika model keliru, saat pengujian atau pemeliharaan. Override harus jelas dan tetap dibatasi kemampuan perangkat serta prosedur keselamatan."
+        }
+      ]
+    },
+    "posttest": {
+      "multipleChoice": [
+        {
+          "question": "Fungsi Serial.available() di ESP32 digunakan untuk...",
+          "answer": "B — Membaca data masuk dari PC",
+          "explanation": "Serial.available() melaporkan jumlah byte yang tersedia; Serial.read() atau readStringUntil() membacanya."
+        }
+      ],
+      "essay": [
+        {
+          "question": "Apa kelebihan dan kekurangan sistem fan otomatis berbasis prediksi ML?",
+          "answer": "Respons otomatis dan konsisten, dapat dikembangkan dengan data lebih banyak. Kekurangannya bergantung kualitas dataset/model, bisa salah klasifikasi, membutuhkan integrasi dan validasi; sistem tidak boleh dijadikan proteksi keselamatan tanpa desain khusus."
+        },
+        {
+          "question": "Bagaimana anda menguji apakah perintah \"PWM:xxx\" dikirim dan diterima dengan benar?",
+          "answer": "Uji PWM 0,128,200,255 dan perintah salah. Periksa log TX, respons ACK atau ERR dari ESP32, dan ukur duty cycle atau amati fan melalui driver sesuai spesifikasi. ACK bukan bukti gerak fisik."
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Perintah \"PWM:200\" dari PC ke ESP32 berarti...",
+    "options": [
+      "Menampilkan data suhu",
+      "Mengatur kecepatan fan 78%",
+      "Menyalakan alarm suara",
+      "Menerima prediksi suhu"
+    ],
+    "answer": 1,
+    "explanation": "200 dibagi 255 sekitar 78,4% duty cycle."
+  }
+}
