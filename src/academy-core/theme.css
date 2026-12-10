@@ -22,7 +22,7 @@ html[data-academy-course="netpro"] body:not(.light){--bg:var(--unified-dark-page
 html[data-academy-course="netpro"] body.light{--bg:var(--unified-light-page);--panel:var(--unified-light-surface);--edge:var(--unified-light-line);--text:var(--unified-light-ink);--muted:var(--unified-light-muted);--brand:var(--unified-light-accent);--soft:#eef1ff}
 
 /* Shared workspace interaction, with motion only where it conveys state. */
-.academy-unified-tools dialog{max-width:min(560px,92vw);max-height:85vh;overflow:auto;color-scheme:light dark}
+.academy-unified-tools dialog{max-width:min(560px,92vw);max-height:85vh;overflow:auto;color-scheme:inherit}
 .academy-unified-tools .academy-workspace-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .academy-unified-tools .academy-workspace-tabs button[aria-pressed=true]{background:#4f46e5;color:white}
 .academy-unified-tools .academy-workspace-panel{display:grid;gap:10px;animation:academy-panel-in .22s ease-out}
@@ -40,3 +40,7 @@ html[data-academy-course="netpro"] body.light{--bg:var(--unified-light-page);--p
 @keyframes academy-panel-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @keyframes academy-item-in{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 @keyframes academy-card-in{from{opacity:.3;transform:perspective(500px) rotateY(8deg)}to{opacity:1;transform:none}}
+
+/* Follow the PBO application theme, not the operating-system preference. */
+html[data-academy-course="pbo"][data-theme="light"] .academy-unified-tools dialog{color-scheme:light}
+html[data-academy-course="pbo"][data-theme="dark"] .academy-unified-tools dialog{color-scheme:dark}
