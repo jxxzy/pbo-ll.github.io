@@ -176,7 +176,9 @@ jobs:
             'dependabot/github_actions/actions/setup-dotnet-6' \
             'dependabot/nuget/praktikum/bab-11/Swashbuckle.AspNetCore.SwaggerUI-11.0.1' \
             'feature/final-main-cleanup' \
-            'feature/bab12-vscode-import'; do
+            'feature/bab12-vscode-import' \
+            'feature/academy-shared-workspace' \
+            'feature/unified-academy-core'; do
             remote="refs/remotes/origin/$branch"
             if ! git show-ref --verify --quiet "$remote"; then
               echo "Already absent: $branch"
