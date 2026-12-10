@@ -4,10 +4,10 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 const read=p=>readFile(p,'utf8');
 const exists=async p=>(await stat(p)).isFile();
-test('all 12 built chapters have valid metadata, projects and PDFs',async()=>{
+test('all 14 built chapters have valid metadata, projects and PDFs',async()=>{
   const meta=JSON.parse(await read('content/chapters/chapters.json'));
   const labs=JSON.parse(await read('dist/playground/manifest.json'));
-  assert.deepEqual(meta.map(x=>x.chapter),Array.from({length:12},(_,i)=>i+1));
+  assert.deepEqual(meta.map(x=>x.chapter),Array.from({length:14},(_,i)=>i+1));
   assert.deepEqual(labs.map(x=>x.chapter),meta.map(x=>x.chapter));
   for(const lab of labs){
     assert.ok(lab.files.includes('Program.cs'));
@@ -36,3 +36,5 @@ test('Bab 12 physical ESP32 guide and checklist',async()=>{const page=await read
 test('Bab 12 advanced lab, WPF, sensor and evidence instructions',async()=>{const page=await read('dist/bab-12/index.html');assert.match(page,/playground\/esp32.html/);assert.match(await read('dist/playground/esp32-live.js'),/navigator.serial.requestPort/);assert.match(await read('dist/praktikum/bab-12/wpf/GudangMonitorWpf.csproj'),/<UseWPF>true/);assert.match(await read('dist/praktikum/bab-12/esp32_sensor/esp32_sensor.ino'),/DallasTemperature/);assert.match(await read('dist/praktikum/bab-12/evidence/README.md'),/belum diuji/);});
 
 test('Imported VS Code project and original sketch included',async()=>{const root='dist/praktikum/bab-12/vscode/';assert.match(await read(root+'GudangMonitorApp/Form1.cs'),/DangerTemperature = 37\.5/);assert.match(await read(root+'GudangMonitorApp/Form1.Designer.cs'),/btnStartLogging/);assert.match(await read(root+'esp32_suhu/esp32_suhu.ino'),/float suhu = 36\.2/);assert.match(await read('dist/bab-12/index.html'),/Project VS Code \/ Copilot pengguna/);});
+
+ test('Bab 13–14 native sources and dataset',async()=>{const data=(await read('dist/praktikum/bab-13/temperature_data.csv')).trim().split(/\r?\n/);assert.equal(data.length,201);assert.equal(data.filter(x=>x.endsWith(',Normal')).length,103);assert.equal(data.filter(x=>x.endsWith(',Danger')).length,97);assert.match(await read('dist/praktikum/bab-13/Program.cs'),/SdcaMaximumEntropy/);assert.match(await read('dist/praktikum/bab-14/Program.cs'),/FAN_OFF/);assert.match(await read('dist/praktikum/bab-14/esp32/esp32.ino'),/ledcAttach/);for(const n of [13,14]){const b=JSON.parse(await read('content/chapters/assessment-'+n+'.json'));assert.equal(b.pretest.length,2);assert.equal(b.posttest.length,1);}});

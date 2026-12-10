@@ -62,6 +62,16 @@ jobs:
           $process = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"' + $report + '"')) -PassThru -Wait
           if (Test-Path $report) { Get-Content $report }
           if ($process.ExitCode -ne 0 -or !(Test-Path $report) -or !(Get-Content $report -Raw).StartsWith('PASS:')) { exit 1 }
+      - name: Train and reload Bab 13 model; compile both new Windows apps
+        shell: pwsh
+        run: |
+          dotnet run --project praktikum/bab-13/MonitorLatih.csproj -- praktikum/bab-13/temperature_data.csv praktikum/bab-13/Gui/TemperatureModel.zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path praktikum/bab-13/Gui/TemperatureModel.zip)) { exit 1 }
+          dotnet build praktikum/bab-13/Gui/GudangMonitorApp.csproj --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build praktikum/bab-14/GudangMonitorApp.csproj --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
   esp32-compile:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -87,6 +97,9 @@ jobs:
             arduino-cli compile --fqbn esp32:esp32:${{ matrix.board }} "praktikum/bab-12/$sketch"
           done
           arduino-cli compile --fqbn esp32:esp32:${{ matrix.board }} praktikum/bab-12/vscode/esp32_suhu
+      - name: Compile Bab 14 actuator sketch (classic ESP32)
+        if: matrix.board == 'esp32'
+        run: arduino-cli compile --fqbn esp32:esp32:esp32 praktikum/bab-14/esp32
   docker:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

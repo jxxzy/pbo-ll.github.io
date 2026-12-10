@@ -46,7 +46,7 @@ async function start(data){
   let folder,job;
   try{
     const lab=manifest.find(l=>l.chapter===data.chapter);
-    if(lab?.chapter===12)throw Error('Bab 12 WinForms hanya berjalan pada Windows; gunakan simulator serial browser.');
+    if(lab?.chapter>=12)throw Error('Bab 12–14 tidak didukung runner Linux. Gunakan simulator Bab 12 atau unduh project .NET/Windows.');
     if(!lab||!data.files||typeof data.files!=='object'||Array.isArray(data.files))throw Error('Project tidak valid');
     const names=Object.keys(data.files);
     if(names.length!==lab.files.length||names.some(n=>!lab.files.includes(n)||typeof data.files[n]!=='string'))throw Error('Daftar file harus sama dengan project asli.');

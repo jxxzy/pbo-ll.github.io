@@ -171,5 +171,39 @@
     "file": "Materi/bab12.pdf",
     "sourcePending": true,
     "platform": "windows"
+  },
+  {
+    "chapter": 13,
+    "title": "ML.NET: Klasifikasi Suhu Normal dan Danger",
+    "category": "Desktop & IoT",
+    "summary": "Latih model SDCA dari dataset suhu dan integrasikan prediksi ke WinForms.",
+    "topics": [
+      "Dataset berlabel",
+      "ML.NET dan SDCA",
+      "Model ZIP",
+      "Prediksi real-time"
+    ],
+    "outcome": "Mampu melatih, menyimpan dan menggunakan model klasifikasi suhu pada GUI.",
+    "durationHours": 5,
+    "file": "Materi/bab13.pdf",
+    "sourcePending": true,
+    "platform": "windows"
+  },
+  {
+    "chapter": 14,
+    "title": "Kendali Aktuator Fan/Alarm melalui ESP32",
+    "category": "Desktop & IoT",
+    "summary": "Kendalikan fan dan alarm melalui serial, otomatis berdasarkan prediksi atau manual dengan PWM.",
+    "topics": [
+      "Serial dua arah",
+      "Mode otomatis",
+      "Override manual",
+      "PWM 0–255"
+    ],
+    "outcome": "Mampu mengendalikan fan/alarm ESP32 secara otomatis dan manual dari GUI desktop.",
+    "durationHours": 5,
+    "file": "Materi/bab14.pdf",
+    "sourcePending": true,
+    "platform": "windows"
   }
 ]

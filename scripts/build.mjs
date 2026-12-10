@@ -246,7 +246,7 @@ for (const lesson of lessons) {
     : `<p class="pdf-unavailable-note">${lesson.sourcePending ? 'PDF asli belum diunggah ke repository; materi dan pembahasan diambil dari modul yang diberikan.' : 'PDF sumber tidak tersedia.'}</p>`;
   const sourceNotice = lesson.sourceMissing
     ? `<p class="source-notice">Materi penghubung orisinal: PDF sumber Bab ${lesson.chapter} kosong. Isi berikut bukan transkripsi dari PDF.</p>`
-    : lesson.sourcePending ? '<p class="source-notice">Materi disusun berdasarkan modul Bab 12 yang diberikan. PDF asli belum tersedia untuk diunduh dari repository.</p>' : '';
+    : lesson.sourcePending ? `<p class="source-notice">Materi disusun berdasarkan modul Bab ${lesson.chapter} yang diberikan. PDF asli belum tersedia untuk diunduh dari repository.</p>` : '';
   const page = replaceTemplate(template, {
     CHAPTER: String(lesson.chapter).padStart(2, '0'),
     DURATION_HOURS: String(lesson.durationHours || 4),

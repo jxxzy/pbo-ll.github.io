@@ -1,0 +1,36 @@
+{
+  "pretest": [
+    {
+      "question": "File model ML.NET yang dapat disimpan memiliki ekstensi...",
+      "options": [
+        ".ml",
+        ".mdl",
+        ".zip",
+        ".data"
+      ],
+      "answer": 2
+    },
+    {
+      "question": "Untuk memuat model ML.NET, digunakan class...",
+      "options": [
+        "ModelLoader",
+        "MLContext",
+        "DataLoader",
+        "TrainContext"
+      ],
+      "answer": 1
+    }
+  ],
+  "posttest": [
+    {
+      "question": "Fungsi PredictEngine digunakan untuk...",
+      "options": [
+        "Membuat dataset",
+        "Mengolah suhu dari sensor",
+        "Memuat file CSV",
+        "Memprediksi data satu per satu"
+      ],
+      "answer": 3
+    }
+  ]
+}

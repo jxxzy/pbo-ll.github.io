@@ -1,0 +1,36 @@
+{
+  "pretest": [
+    {
+      "question": "Perintah \"PWM:200\" dari PC ke ESP32 berarti...",
+      "options": [
+        "Menampilkan data suhu",
+        "Mengatur kecepatan fan 78%",
+        "Menyalakan alarm suara",
+        "Menerima prediksi suhu"
+      ],
+      "answer": 1
+    },
+    {
+      "question": "Pada mode otomatis, fan menyala jika...",
+      "options": [
+        "Suhu di atas 25",
+        "Prediksi adalah “Normal”",
+        "Prediksi adalah “Danger”",
+        "Tombol manual ditekan"
+      ],
+      "answer": 2
+    }
+  ],
+  "posttest": [
+    {
+      "question": "Fungsi Serial.available() di ESP32 digunakan untuk...",
+      "options": [
+        "Menampilkan suhu",
+        "Membaca data masuk dari PC",
+        "Mengatur LED",
+        "Menyimpan CSV"
+      ],
+      "answer": 1
+    }
+  ]
+}

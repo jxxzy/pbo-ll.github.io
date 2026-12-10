@@ -14,7 +14,7 @@ try{
   page.on('requestfailed',req=>console.log('REQUEST FAILED',req.url(),req.failure()?.errorText));
   page.on('response',r=>{if(r.status()>=400)console.log('HTTP ERROR',r.status(),r.url());});
   const expected=['Karton','Validasi berhasil','Biskuit','Risiko:','Dictionary:','Kode barang sudah digunakan','Pemindai Barcode'];
-  for(let chapter=1;chapter<=12;chapter++){
+  for(let chapter=1;chapter<=14;chapter++){
     await page.goto(host+'/bab-'+chapter+'/',{waitUntil:'domcontentloaded'});
     await page.locator('.practice-download a[href*="playground/?bab="]').waitFor({state:'attached'});
   }
@@ -34,12 +34,12 @@ try{
   console.log('PASS hardware checklist UI persistence and export');
   await page.goto(host+'/');
   await page.locator('#academy-chapters details').first().waitFor();
-  assert.equal(await page.locator('#academy-chapters details').count(),12);
+  assert.equal(await page.locator('#academy-chapters details').count(),14);
   await page.fill('#cx-name','TesObjek');await page.click('#cx-create');assert.match(await page.locator('#cx-object').textContent(),/TesObjek/);
   await page.fill('#cx-new-stock','-1');await page.click('#cx-update');assert.match(await page.locator('#cx-enc').textContent(),/ArgumentException/);
   await page.selectOption('#academy-bookmark-chapter','11');await page.click('#academy-bookmark-add');assert.match(await page.locator('#academy-bookmarks').textContent(),/Bab 11/);
   await page.selectOption('#academy-note-chapter','11');await page.fill('#academy-note','CI note');await page.click('#academy-note-save');assert.equal(await page.evaluate(()=>localStorage.getItem('pbo-notes-v2:11')),'CI note');
-  assert.equal(await page.locator('#academy-scores tr').count(),12);
+  assert.equal(await page.locator('#academy-scores tr').count(),14);
   await page.click('#academy-start');await page.click('#academy-pause');assert.match(await page.locator('#academy-timer-status').textContent(),/Dijeda/);
   await page.goto(host+'/bab-11/');await page.locator('#academy-search').fill('REST API');await page.locator('#academy-search-results a').first().waitFor();assert.match(await page.locator('#academy-search-results').textContent(),/Bab 11/);await page.locator('#academy-bookmark-this').waitFor();assert.match(await page.locator('#academy-bookmark-this').textContent(),/tersimpan/);
   console.log('PASS academy navigation, concept lab, bookmarks, notes, assessment and timer');
