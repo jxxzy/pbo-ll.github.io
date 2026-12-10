@@ -147,17 +147,53 @@ try{
      await projects.goto(host+'/playground/?bab='+n);
      await projects.locator('#run:enabled').waitFor();
      assert.equal(await projects.locator('#chapter').inputValue(),String(n));
-     assert.match(await projects.locator('#state').textContent(),/unduh ZIP/);
-     assert.match(await projects.locator('#run').textContent(),/Unduh project/);
-     const [zip]=await Promise.all([projects.waitForEvent('download'),projects.click('#run')]);
+     assert.match(await projects.locator('#state').textContent(),/lab virtual/);
+     assert.match(await projects.locator('#run').textContent(),/Buka Lab Virtual/);
+     const [zip]=await Promise.all([projects.waitForEvent('download'),projects.click('#project-export')]);
      assert.equal(zip.suggestedFilename(),'praktikum-bab-'+n+'.zip');
      const encoded=(await readFile(await zip.path())).toString('base64');
      const names=await projects.evaluate(async encoded=>Object.values((await JSZip.loadAsync(encoded,{base64:true})).files).filter(f=>!f.dir).map(f=>f.name),encoded);
      assert.ok(names.includes('Program.cs')&&names.includes('README.md'));
      for(const name of n===13?['temperature_data.csv','MonitorLatih.csproj','Gui/GudangMonitorApp.csproj']:['GudangMonitorApp.csproj','esp32/esp32.ino'])assert.ok(names.includes(name),name+' missing');
+     await Promise.all([projects.waitForURL('**/virtual-esp32.html?bab='+n),projects.click('#run')]);
+     await projects.locator('#v-train:enabled').waitFor();
    }
  }finally{await projects.close()}
  console.log('PASS Bab 13–14 editor, native-only mode and full ZIP export');
+ }
+
+ // Virtual ESP32: original dataset, real browser training, simulated serial and actuators.
+ {
+ const virtual=await browser.newPage({viewport:{width:390,height:844}});
+ try{
+   await virtual.goto(host+'/playground/virtual-esp32.html?bab=14');
+   await virtual.locator('#v-train:enabled').waitFor();
+   await virtual.click('#v-train');
+   assert.match(await virtual.locator('#v-report').textContent(),/200 sampel/);
+   await virtual.click('#v-connect');
+   await virtual.check('#v-auto');
+   await virtual.fill('#v-temp','44');
+   await virtual.click('#v-send');
+   assert.match(await virtual.locator('#v-label').textContent(),/Danger/);
+   assert.equal(await virtual.locator('#v-fan').textContent(),'255 / 255');
+   assert.equal(await virtual.locator('#v-alarm').textContent(),'ON');
+   await virtual.fill('#v-temp','26');await virtual.click('#v-send');
+   assert.match(await virtual.locator('#v-label').textContent(),/Normal/);
+   assert.equal(await virtual.locator('#v-fan').textContent(),'0 / 255');
+   assert.equal(await virtual.locator('#v-alarm').textContent(),'OFF');
+   await virtual.uncheck('#v-auto');
+   await virtual.fill('#v-pwm','128');await virtual.click('#v-apply');
+   assert.equal(await virtual.locator('#v-fan').textContent(),'128 / 255');
+   await virtual.fill('#v-command','PWM:999');await virtual.click('#v-command-send');
+   assert.match(await virtual.locator('#v-log').textContent(),/ERR:PWM/);
+   assert.equal(await virtual.locator('#v-fan').textContent(),'128 / 255');
+   const [csv]=await Promise.all([virtual.waitForEvent('download'),virtual.click('#v-export')]);
+   const evidence=await readFile(await csv.path(),'utf8');
+   assert.match(evidence,/virtual_browser/);assert.match(evidence,/44,Danger/);assert.match(evidence,/26,Normal/);
+   await virtual.click('#v-disconnect');assert.equal(await virtual.locator('#v-fan').textContent(),'0 / 255');
+   assert.equal(await virtual.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
+ }finally{await virtual.close()}
+ console.log('PASS virtual Bab 13–14 training, classification, automatic/manual actuator, invalid PWM and CSV');
  }
 
  // Shared Academy workspace: actual user interactions, persistence and mobile layout.

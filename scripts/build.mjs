@@ -257,7 +257,7 @@ for (const lesson of lessons) {
     SOURCE_NOTICE: sourceNotice,
     SIDEBAR_NAV: renderSidebar(lessons, lesson.chapter),
     OBJECTIVES: lessonContent.objectives.map((objective) => `<li>${escapeHtml(objective)}</li>`).join(''),
-    LESSON_SECTIONS: sectionList + (lesson.chapter === 12 ? '<section class="lesson-section"><h2>ESP32 Live Lab</h2><p><a class="button button-primary" href="../playground/esp32.html">Web Serial, grafik real-time dan ML</a> <a class="button button-outline" href="../praktikum/bab-12/">Unduh WPF dan firmware sensor</a></p></section>' : '') + renderHardwareChecklist(lessonContent.hardwareTests),
+    LESSON_SECTIONS: sectionList + (lesson.chapter === 12 ? '<section class="lesson-section"><h2>ESP32 Live Lab</h2><p><a class="button button-primary" href="../playground/esp32.html">Web Serial, grafik real-time dan ML</a> <a class="button button-outline" href="../praktikum/bab-12/">Unduh WPF dan firmware sensor</a></p></section>' : lesson.chapter >= 13 ? '<section class="lesson-section"><h2>Lab virtual tanpa hardware</h2><p>Latih model browser dengan dataset Bab 13 dan uji suhu, fan, alarm serta PWM virtual. Bukan runtime WinForms/ML.NET atau uji perangkat fisik.</p><a class="button button-primary" href="../playground/virtual-esp32.html?bab='+lesson.chapter+'">Buka Lab Virtual Bab '+lesson.chapter+'</a></section>' : '') + renderHardwareChecklist(lessonContent.hardwareTests),
     PRACTICE_TITLE: escapeHtml(lessonContent.practice.title),
     PRACTICE_STEPS: renderPracticeSteps(lessonContent.practice.steps),
     DELIVERABLE: escapeHtml(lessonContent.practice.deliverable),
